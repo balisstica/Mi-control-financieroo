@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Mi Control Financiero</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#697386;--line:#e5e9f0;--blue:#2457d6;--green:#16845b;--red:#c43d4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#101827;color:white;padding:18px 18px 16px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:#b9c3d4;font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 14px 92px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;color:#778196;font-size:10px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button span{font-size:19px}nav button.active{color:var(--blue);font-weight:700}
+.page{display:none}.page.active{display:block}.section-title{font-size:18px;margin:5px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}
+.metric small{color:var(--muted);display:block;font-size:12px}.metric strong{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}
+.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}.tiny{font-size:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #d9dfE8;border-radius:10px;background:#fff;font-size:16px;color:var(--ink)}
+button.primary{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 15px;font-weight:650;font-size:14px;margin-top:12px;width:100%}
+button.secondary{background:#edf2ff;color:var(--blue);border:0;border-radius:9px;padding:9px 11px;font-weight:600}
+button.danger{background:#fff0f1;color:var(--red);border:0;border-radius:9px;padding:8px 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item button{width:auto;margin:0}.item-title{font-weight:650}.amount{font-weight:700;white-space:nowrap}
+.back{border:0;background:none;color:var(--blue);padding:0;margin:0 0 12px;font-size:14px}
+canvas{width:100%;height:180px;display:block}.bar{height:9px;background:#e9edf3;border-radius:10px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;background:var(--green);border-radius:10px}
+.checkline{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}.checkline input{width:19px;height:19px}
+.empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(min-width:600px){main{padding-top:22px}.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Mi Control Financiero</h1><p>Tu dinero, tus gastos y tus objetivos en un solo lugar.</p></header>
+<main>
+<section id="inicio" class="page active">
+<h2 class="section-title">Resumen general</h2>
+<div class="cards">
+<div class="card metric"><small>Ingresos registrados</small><strong class="green" id="homeIncome">$0.00</strong></div>
+<div class="card metric"><small>Gastos registrados</small><strong class="red" id="homeExpense">$0.00</strong></div>
+<div class="card metric"><small>Deuda pendiente</small><strong id="homeDebt">$0.00</strong></div>
+<div class="card metric"><small>Disponible (ingresos − gastos)</small><strong id="homeBalance">$0.00</strong></div>
+</div>
+<div class="panel"><div class="row"><b>Actividad reciente</b><span class="tiny muted">Últimos movimientos</span></div><div id="recent"></div></div>
+<div class="panel"><b>Objetivos de hoy</b><div id="homeGoals" class="tiny muted" style="margin-top:8px"></div></div>
+</section>
+
+<section id="ingresos" class="page">
+<h2 class="section-title">Ingresos</h2>
+<div class="panel">
+<label>Concepto</label><input id="incName" placeholder="Ej. Trabajo, propina...">
+<div class="two"><div><label>Monto ($)</label><input id="incAmount" type="number" min="0" step=".01" placeholder="0.00"></div><div><label>Fecha</label><input id="incDate" type="date"></div></div>
+<button class="primary" onclick="addTransaction('income')">Agregar ingreso</button>
+</div><div class="panel"><b>Historial de ingresos</b><div id="incomeList"></div></div>
+</section>
+
+<section id="gastos" class="page">
+<h2 class="section-title">Gastos</h2>
+<div class="panel">
+<label>Concepto</label><input id="expName" placeholder="Ej. Comida, gasolina, alquiler...">
+<div class="two"><div><label>Monto ($)</label><input id="expAmount" type="number" min="0" step=".01" placeholder="0.00"></div><div><label>Fecha</label><input id="expDate" type="date"></div></div>
+<button class="primary" onclick="addTransaction('expense')">Agregar gasto</button>
+</div><div class="panel"><b>Historial de gastos</b><div id="expenseList"></div></div>
+</section>
+
+<section id="deudas" class="page">
+<h2 class="section-title">Mis deudas</h2>
+<div id="debtOverview"></div>
+<div class="panel" id="debtForm">
+<b>Registrar una deuda</b>
+<label>Nombre del acreedor o deuda</label><input id="debtName" placeholder="Ej. Préstamo familiar">
+<label>Deuda total ($)</label><input id="debtAmount" type="number" min="0" step=".01" placeholder="0.00">
+<label>Fecha de inicio</label><input id="debtDate" type="date">
+<button class="primary" onclick="addDebt()">Guardar deuda</button>
+</div>
+<div class="panel" id="debtDetail" style="display:none"></div>
+<div class="panel"><b>Listado de deudas</b><div id="debtList"></div></div>
+</section>
+
+<section id="balance" class="page">
+<h2 class="section-title">Balance y evolución</h2>
+<div class="panel"><b>Ingresos y gastos por mes</b><canvas id="chart" width="650" height="210"></canvas><div class="tiny muted">Comparación mensual según los movimientos registrados.</div></div>
+<div class="panel"><b>Objetivos diarios</b>
+<label>Nuevo objetivo</label><input id="goalName" placeholder="Ej. Ahorrar $20 / evitar gastos innecesarios">
+<button class="primary" onclick="addGoal()">Agregar objetivo</button>
+<div id="goalList" style="margin-top:10px"></div>
+<div class="row tiny" style="margin-top:12px"><b>Cumplimiento de esta semana</b><strong id="weekPct">0%</strong></div><div class="bar"><i id="weekBar" style="width:0%"></i></div>
+</div>
+<div class="panel"><b>Balance acumulado</b><div class="cards" style="margin-top:10px">
+<div class="metric"><small>Ingresos</small><strong id="balIncome" class="green">$0.00</strong></div>
+<div class="metric"><small>Gastos</small><strong id="balExpense" class="red">$0.00</strong></div>
+</div><p class="tiny muted">El balance disponible es la diferencia entre los ingresos y gastos que registres aquí. Las deudas se muestran por separado.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" data-tab="inicio" onclick="showTab('inicio',this)"><span>⌂</span>Inicio</button>
+<button data-tab="ingresos" onclick="showTab('ingresos',this)"><span>＋</span>Ingresos</button>
+<button data-tab="gastos" onclick="showTab('gastos',this)"><span>−</span>Gastos</button>
+<button data-tab="deudas" onclick="showTab('deudas',this)"><span>▤</span>Deudas</button>
+<button data-tab="balance" onclick="showTab('balance',this)"><span>▥</span>Balance</button>
+</nav>
+<script>
+const KEY='mi-control-financiero-v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"debts":[],"goals":[]}');
+let selectedDebt=null;
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+const today=()=>new Date().toISOString().slice(0,10);
+['incDate','expDate','debtDate'].forEach(id=>document.getElementById(id).value=today());
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function showTab(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));(btn||document.querySelector(`[data-tab="${id}"]`)).classList.add('active');render()}
+function totals(){let inc=db.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0),exp=db.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0),debt=db.debts.reduce((s,d)=>s+Math.max(0,d.amount-d.payments.reduce((a,p)=>a+p.amount,0)),0);return{inc,exp,debt,bal:inc-exp}}
+function addTransaction(type){let prefix=type==='income'?'inc':'exp',name=document.getElementById(prefix+'Name').value.trim(),amount=Number(document.getElementById(prefix+'Amount').value),date=document.getElementById(prefix+'Date').value;if(!name||amount<=0||!date)return alert('Completa el concepto, el monto y la fecha.');db.transactions.unshift({id:Date.now(),type,name,amount,date});document.getElementById(prefix+'Name').value='';document.getElementById(prefix+'Amount').value='';save()}
+function addDebt(){let name=debtName.value.trim(),amount=Number(debtAmount.value),date=debtDate.value;if(!name||amount<=0||!date)return alert('Completa el nombre, el monto y la fecha.');db.debts.push({id:Date.now(),name,amount,date,payments:[]});debtName.value='';debtAmount.value='';save()}
+function paid(d){return d.payments.reduce((s,p)=>s+p.amount,0)}
+function openDebt(id){selectedDebt=id;renderDebtDetail();document.getElementById('debtDetail').scrollIntoView({behavior:'smooth',block:'start'})}
+function addPayment(){let d=db.debts.find(x=>x.id===selectedDebt),amount=Number(document.getElementById('payAmount').value),date=document.getElementById('payDate').value,note=document.getElementById('payNote').value.trim();if(!d||amount<=0||!date)return alert('Completa el monto y la fecha.');if(amount>d.amount-paid(d))return alert('El pago supera el saldo pendiente.');d.payments.unshift({id:Date.now(),amount,date,note});save();renderDebtDetail()}
+function deleteItem(type,id){if(!confirm('¿Seguro que quieres eliminar este registro?'))return;if(type==='transaction')db.transactions=db.transactions.filter(x=>x.id!==id);if(type==='debt'){db.debts=db.debts.filter(x=>x.id!==id);if(selectedDebt===id)selectedDebt=null}save()}
+function addGoal(){let name=goalName.value.trim();if(!name)return;db.goals.push({id:Date.now(),name,done:{}});goalName.value='';save()}
+function toggleGoal(id,checked){let g=db.goals.find(x=>x.id===id);g.done[today()]=checked;save()}
+function renderList(el,items,type){el.innerHTML=items.length?items.map(x=>`<div class="item row"><div><div class="item-title">${esc(x.name)}</div><div class="tiny muted">${x.date}</div></div><div class="row"><span class="amount ${type==='income'?'green':'red'}">${money(x.amount)}</span><button class="danger" onclick="deleteItem('transaction',${x.id})">×</button></div></div>`).join(''):'<div class="empty">Todavía no hay movimientos.</div>'}
+function renderDebtDetail(){let el=document.getElementById('debtDetail'),d=db.debts.find(x=>x.id===selectedDebt);if(!d){el.style.display='none';return}el.style.display='block';el.innerHTML=`<button class="back" onclick="selectedDebt=null;render()">← Volver al listado</button><h3 style="margin:3px 0 12px">${esc(d.name)}</h3><div class="cards"><div class="metric"><small>Deuda original</small><strong>${money(d.amount)}</strong></div><div class="metric"><small>Ya pagaste</small><strong class="green">${money(paid(d))}</strong></div><div class="metric"><small>Saldo pendiente</small><strong class="red">${money(d.amount-paid(d))}</strong></div></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><b>Registrar un pago</b><div class="two"><div><label>Monto ($)</label><input id="payAmount" type="number" min="0" step=".01" placeholder="0.00"></div><div><label>Fecha</label><input id="payDate" type="date" value="${today()}"></div></div><label>Nota (opcional)</label><input id="payNote" placeholder="Ej. Pago semanal"><button class="primary" onclick="addPayment()">Guardar pago</button><h4>Historial de pagos</h4>${d.payments.length?d.payments.map(p=>`<div class="item row"><div><b>${money(p.amount)}</b><div class="tiny muted">${p.date}${p.note?' · '+esc(p.note):''}</div></div></div>`).join(''):'<div class="empty">Todavía no hay pagos.</div>'}`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderChart(){let c=document.getElementById('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);let months=[];for(let i=5;i>=0;i--){let d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString('es',{month:'short'})})}let vals=months.map(m=>({label:m.label,inc:0,exp:0}));db.transactions.forEach(t=>{let v=vals.find(x=>months[vals.indexOf(x)].key===t.date.slice(0,7));if(v)v[t.type==='income'?'inc':'exp']+=t.amount});let max=Math.max(1,...vals.flatMap(v=>[v.inc,v.exp]));let base=h-28,top=12,step=w/6;ctx.font='13px sans-serif';ctx.fillStyle='#667085';vals.forEach((v,i)=>{let x=step*i+step/2,bw=22;let ih=(v.inc/max)*(base-top),eh=(v.exp/max)*(base-top);ctx.fillStyle='#16845b';ctx.fillRect(x-25,base-ih,bw,ih);ctx.fillStyle='#c43d4b';ctx.fillRect(x+3,base-eh,bw,eh);ctx.fillStyle='#667085';ctx.textAlign='center';ctx.fillText(v.label,x, h-7)});ctx.fillStyle='#16845b';ctx.fillRect(8,5,9,9);ctx.fillStyle='#667085';ctx.textAlign='left';ctx.fillText('Ingresos',21,14);ctx.fillStyle='#c43d4b';ctx.fillRect(92,5,9,9);ctx.fillStyle='#667085';ctx.fillText('Gastos',105,14)}
+function render(){let t=totals();homeIncome.textContent=money(t.inc);homeExpense.textContent=money(t.exp);homeDebt.textContent=money(t.debt);homeBalance.textContent=money(t.bal);homeBalance.className=t.bal>=0?'green':'red';balIncome.textContent=money(t.inc);balExpense.textContent=money(t.exp);
+renderList(incomeList,db.transactions.filter(x=>x.type==='income'),'income');renderList(expenseList,db.transactions.filter(x=>x.type==='expense'),'expense');
+recent.innerHTML=db.transactions.slice(0,5).map(x=>`<div class="item row"><span>${esc(x.name)} <span class="tiny muted">· ${x.date}</span></span><b class="${x.type==='income'?'green':'red'}">${x.type==='income'?'+':'−'}${money(x.amount)}</b></div>`).join('')||'<div class="empty">Registra tu primer ingreso o gasto.</div>';
+debtOverview.innerHTML=`<div class="card metric"><small>Total pendiente de pago</small><strong class="red">${money(t.debt)}</strong></div>`;
+debtList.innerHTML=db.debts.length?db.debts.map(d=>`<div class="item row"><button class="back" style="text-align:left;flex:1" onclick="openDebt(${d.id})"><span class="item-title">${esc(d.name)}</span><div class="tiny muted">Original: ${money(d.amount)} · Pagado: ${money(paid(d))}</div><b class="red">${money(d.amount-paid(d))} pendiente →</b></button><button class="danger" onclick="deleteItem('debt',${d.id})">×</button></div>`).join(''):'<div class="empty">Todavía no registraste deudas.</div>';
+if(selectedDebt)renderDebtDetail();
+goalList.innerHTML=db.goals.length?db.goals.map(g=>`<label class="checkline"><input type="checkbox" ${g.done[today()]?'checked':''} onchange="toggleGoal(${g.id},this.checked)"><span>${esc(g.name)}</span></label>`).join(''):'<div class="empty">Agrega objetivos para empezar a medir tu semana.</div>';
+let days=Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+i);return d.toISOString().slice(0,10)}),total=db.goals.length*7,done=db.goals.reduce((s,g)=>s+days.filter(day=>g.done[day]).length,0),pct=total?Math.round(done/total*100):0;weekPct.textContent=pct+'%';weekBar.style.width=pct+'%';
+homeGoals.textContent=db.goals.length?`${db.goals.filter(g=>g.done[today()]).length} de ${db.goals.length} objetivos completados hoy.`:'Todavía no agregaste objetivos.';
+renderChart()}
+render();
+</script>
+</body></html>
